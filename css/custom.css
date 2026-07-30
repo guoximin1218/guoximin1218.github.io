@@ -1,396 +1,129 @@
-/* ==================================================
-   Xmglo-blog 二次元磨砂玻璃风
-   ================================================== */
-
-/* ---------- 全站背景 ---------- */
-
-html,
-body {
-  min-height: 100%;
-  background: transparent !important;
+/* Xmglo Blog: compact, readable reverse-engineering notebook */
+:root {
+  --xmglo-accent: #5b6ee1;
+  --xmglo-ink: #182033;
+  --xmglo-paper: rgba(255, 255, 255, 0.92);
 }
 
-body {
-  background-image: url("/img/background.png") !important;
-  background-repeat: no-repeat !important;
-  background-position: center center !important;
-  background-size: cover !important;
-  background-attachment: fixed !important;
-}
-
-
-/* ---------- 首页文章卡片 ---------- */
-
-#recent-posts > .recent-post-item {
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.62) !important;
-  border: 1px solid rgba(255, 255, 255, 0.7) !important;
-  border-radius: 20px !important;
-
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-
-  box-shadow:
-    0 8px 30px rgba(126, 145, 210, 0.18),
-    0 2px 10px rgba(255, 180, 210, 0.12) !important;
-
-  transition:
-    transform 0.25s ease,
-    box-shadow 0.25s ease;
-}
-
-#recent-posts > .recent-post-item:hover {
-  transform: translateY(-4px);
-
-  box-shadow:
-    0 14px 36px rgba(126, 145, 210, 0.26),
-    0 5px 16px rgba(255, 180, 210, 0.18) !important;
-}
-
-
-/* ---------- 右侧栏卡片 ---------- */
-
-#aside-content .card-widget {
-  background: rgba(255, 255, 255, 0.66) !important;
-  border: 1px solid rgba(255, 255, 255, 0.72) !important;
-  border-radius: 20px !important;
-
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-
-  box-shadow:
-    0 8px 28px rgba(126, 145, 210, 0.18),
-    0 2px 8px rgba(255, 180, 210, 0.12) !important;
-
-  transition:
-    transform 0.25s ease,
-    box-shadow 0.25s ease;
-}
-
-#aside-content .card-widget:hover {
-  transform: translateY(-3px);
-
-  box-shadow:
-    0 12px 34px rgba(126, 145, 210, 0.24),
-    0 4px 14px rgba(255, 180, 210, 0.16) !important;
-}
-
-
-/* ---------- 正文、归档、标签、分类页面 ---------- */
-
-#post,
-#page,
-#archive,
-#tag,
-#category {
-  background: rgba(255, 255, 255, 0.68) !important;
-  border: 1px solid rgba(255, 255, 255, 0.72) !important;
-  border-radius: 20px !important;
-
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-
-  box-shadow:
-    0 10px 34px rgba(126, 145, 210, 0.2),
-    0 3px 12px rgba(255, 180, 210, 0.14) !important;
-}
-
-
-/* ---------- 顶部导航栏 ---------- */
-
-#nav {
-  background: rgba(255, 255, 255, 0.58) !important;
-
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-
-  box-shadow: 0 2px 12px rgba(100, 110, 160, 0.12) !important;
+html {
+  scroll-behavior: smooth;
 }
 
 #page-header.nav-fixed #nav {
-  background: rgba(255, 255, 255, 0.72) !important;
-
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
-
-#nav a,
-#nav #site-name,
-#nav .site-page {
-  color: #554f69 !important;
-  text-shadow: none !important;
-}
-
-#nav a:hover,
-#nav .site-page:hover {
-  color: #e487ae !important;
-}
-
-
-/* ---------- 页脚 ---------- */
-
-#footer {
-  background: rgba(255, 255, 255, 0.58) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.72) !important;
-
+  background: rgba(19, 27, 48, 0.86);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
 
-#footer,
-#footer a,
-#footer .copyright,
-#footer .framework-info,
-#footer .footer_custom_text {
-  color: #585166 !important;
-  opacity: 1 !important;
-  text-shadow: none !important;
+#page-header.full_page {
+  background-position: center;
 }
 
-#footer a:hover {
-  color: #e487ae !important;
+#site-title {
+  letter-spacing: 0.04em;
+  text-shadow: 0 3px 18px rgba(20, 28, 64, 0.42);
 }
 
+#site-subtitle {
+  max-width: 760px;
+  margin: 18px auto 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(15, 24, 48, 0.28);
+  backdrop-filter: blur(6px);
+}
 
-/* ---------- 标题和正文颜色 ---------- */
-
-#recent-posts .article-title,
-#recent-posts .content,
-#recent-posts .article-meta-wrap,
-#aside-content,
+#recent-posts > .recent-post-item,
+#aside-content .card-widget,
 #post,
-#page,
-#archive,
-#tag,
-#category {
-  color: #554f63;
+#page {
+  border: 1px solid rgba(111, 128, 180, 0.13);
+  box-shadow: 0 12px 34px rgba(26, 37, 74, 0.08);
 }
 
-#recent-posts .article-title {
-  color: #554f69 !important;
-  font-weight: 600;
+#recent-posts > .recent-post-item {
+  overflow: hidden;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
 
-#recent-posts .article-title:hover {
-  color: #e487ae !important;
+#recent-posts > .recent-post-item:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 20px 42px rgba(39, 53, 105, 0.17);
 }
 
-#article-container a,
-#aside-content a {
-  color: #778dc7;
+#recent-posts > .recent-post-item > .recent-post-info .article-title,
+#article-container h1,
+#article-container h2,
+#article-container h3 {
+  color: var(--xmglo-ink);
 }
 
-#article-container a:hover,
-#aside-content a:hover {
-  color: #e487ae;
+#article-container {
+  font-size: 1.03rem;
+  line-height: 1.9;
 }
 
-
-/* ==================================================
-   头像：居中、圆形裁剪、悬停旋转
-   ================================================== */
-
-#aside-content .card-info .avatar-img {
-  display: block !important;
-
-  width: 110px !important;
-  height: 110px !important;
-
-  margin: 0 auto 14px !important;
-  padding: 0 !important;
-
-  overflow: hidden !important;
-  border-radius: 50% !important;
-
-  background: transparent !important;
-  border: 3px solid rgba(255, 255, 255, 0.92) !important;
-
-  box-shadow:
-    0 5px 18px rgba(126, 145, 210, 0.26),
-    0 2px 10px rgba(255, 180, 210, 0.2) !important;
+#article-container code {
+  padding: 0.14em 0.36em;
+  border-radius: 5px;
+  color: #485ad3;
+  background: #edf0ff;
 }
 
-#aside-content .card-info .avatar-img img {
-  display: block !important;
-
-  width: 100% !important;
-  height: 100% !important;
-
-  margin: 0 !important;
-  padding: 0 !important;
-
-  object-fit: cover !important;
-  object-position: center center !important;
-
-  border: 0 !important;
-  border-radius: 50% !important;
-
-  /* 放大图片，裁掉源图外圈 */
-  transform: scale(1.2) rotate(0deg) !important;
-  transform-origin: center center !important;
-
-  transition: transform 0.8s ease !important;
-  will-change: transform;
+#article-container figure.highlight {
+  border: 1px solid rgba(91, 110, 225, 0.28);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(8, 12, 30, 0.2);
 }
 
-#aside-content .card-info .avatar-img:hover img {
-  transform: scale(1.2) rotate(360deg) !important;
+#article-container blockquote {
+  border-radius: 0 10px 10px 0;
 }
 
-
-/* ---------- Follow Me 按钮 ---------- */
-
-#aside-content .card-info #card-info-btn {
-  color: #fff !important;
-
-  background: linear-gradient(
-    135deg,
-    #88c8f7,
-    #a9bdf5,
-    #edacd0
-  ) !important;
-
-  border-radius: 12px !important;
-
-  box-shadow: 0 5px 14px rgba(126, 145, 210, 0.23);
+#aside-content .card-info .card-info-data > .card-info-data-item:hover,
+#pagination .page-number.current {
+  background: var(--xmglo-accent);
 }
 
-
-/* ---------- 右侧功能按钮 ---------- */
-
-#rightside > div > button,
-#rightside > div > a {
-  color: #fff !important;
-
-  background: linear-gradient(
-    135deg,
-    #83c8f4,
-    #a6baf3,
-    #e7a6ce
-  ) !important;
-
-  border-radius: 10px !important;
-
-  box-shadow: 0 4px 12px rgba(126, 145, 210, 0.24);
+#pagination .page-number:hover,
+#rightside > div > button:hover,
+#rightside > div > a:hover {
+  background: #ff7aa2;
 }
 
-
-/* ---------- 图片圆角 ---------- */
-
-#recent-posts .recent-post-item img,
-#article-container img {
-  border-radius: 14px;
+[data-theme='dark'] {
+  --xmglo-ink: #e7ebff;
+  --xmglo-paper: rgba(20, 27, 47, 0.9);
 }
 
-
-/* ---------- 滚动条 ---------- */
-
-::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+[data-theme='dark'] #recent-posts > .recent-post-item,
+[data-theme='dark'] #aside-content .card-widget,
+[data-theme='dark'] #post,
+[data-theme='dark'] #page {
+  border-color: rgba(151, 164, 230, 0.16);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.26);
 }
 
-::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.45);
+[data-theme='dark'] #recent-posts > .recent-post-item > .recent-post-info .article-title,
+[data-theme='dark'] #article-container h1,
+[data-theme='dark'] #article-container h2,
+[data-theme='dark'] #article-container h3 {
+  color: var(--xmglo-ink);
 }
 
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(
-    180deg,
-    #8ecbf4,
-    #b1bdf1,
-    #efa8cb
-  );
-
-  border-radius: 10px;
+[data-theme='dark'] #article-container code {
+  color: #c6ceff;
+  background: #293250;
 }
-
-::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(
-    180deg,
-    #76bae9,
-    #9ca8e8,
-    #e78fba
-  );
-}
-
-
-/* ---------- 文字选中颜色 ---------- */
-
-::selection {
-  color: #fff;
-  background: #e49abd;
-}
-
-
-/* ---------- 夜间模式 ---------- */
-
-[data-theme="dark"] body {
-  background-image: url("/img/background.png") !important;
-}
-
-[data-theme="dark"] #recent-posts > .recent-post-item,
-[data-theme="dark"] #aside-content .card-widget,
-[data-theme="dark"] #post,
-[data-theme="dark"] #page,
-[data-theme="dark"] #archive,
-[data-theme="dark"] #tag,
-[data-theme="dark"] #category {
-  background: rgba(33, 34, 48, 0.86) !important;
-  border-color: rgba(160, 170, 220, 0.2) !important;
-
-  box-shadow:
-    0 10px 34px rgba(0, 0, 0, 0.3),
-    0 3px 12px rgba(125, 115, 190, 0.15) !important;
-}
-
-[data-theme="dark"] #nav,
-[data-theme="dark"] #page-header.nav-fixed #nav {
-  background: rgba(28, 29, 42, 0.88) !important;
-}
-
-[data-theme="dark"] #footer {
-  background: rgba(28, 29, 42, 0.88) !important;
-}
-
-[data-theme="dark"] #nav a,
-[data-theme="dark"] #nav #site-name,
-[data-theme="dark"] #nav .site-page,
-[data-theme="dark"] #footer,
-[data-theme="dark"] #footer a,
-[data-theme="dark"] #recent-posts .article-title,
-[data-theme="dark"] #recent-posts .content,
-[data-theme="dark"] #recent-posts .article-meta-wrap,
-[data-theme="dark"] #aside-content,
-[data-theme="dark"] #post,
-[data-theme="dark"] #page,
-[data-theme="dark"] #archive,
-[data-theme="dark"] #tag,
-[data-theme="dark"] #category {
-  color: #eeeaf5 !important;
-}
-
-
-/* ---------- 手机端 ---------- */
 
 @media screen and (max-width: 768px) {
-  body {
-    background-position: center center !important;
-    background-attachment: scroll !important;
+  #site-subtitle {
+    max-width: calc(100% - 38px);
+    border-radius: 12px;
   }
 
-  #recent-posts > .recent-post-item,
-  #aside-content .card-widget,
-  #post,
-  #page,
-  #archive,
-  #tag,
-  #category {
-    border-radius: 14px !important;
-  }
-
-  #aside-content .card-info .avatar-img {
-    width: 95px !important;
-    height: 95px !important;
+  #article-container {
+    font-size: 1rem;
+    line-height: 1.82;
   }
 }
