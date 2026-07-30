@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<search>
+  <entry>
+    <title>CTF 逆向入门：从反编译代码还原迷宫并求解</title>
+    <url>/2026/07/29/maze/</url>
+    <content><![CDATA[<p>这是一道很适合逆向新手练习的迷宫题。程序会让我们不断输入方向；走到墙会直接退出，走到终点则提示成功。</p>
+<p>本文目标不是死记答案，而是学习一套可复用的方法：<strong>从反编译结果中找到地图、还原坐标和移动规则，最后手动走出路线。</strong></p>
+<span id="more"></span>
+
+<h2 id="题目代码"><a href="#题目代码" class="headerlink" title="题目代码"></a>题目代码</h2><p>反编译后，<code>main</code> 函数的主要逻辑如下：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line">_BYTE v3[<span class="number">29</span>];</span><br><span class="line"><span class="type">int</span> v4;</span><br><span class="line"><span class="type">int</span> v5;</span><br><span class="line"><span class="type">int</span> i;</span><br><span class="line">_BYTE v7[<span class="number">12</span>];</span><br><span class="line"></span><br><span class="line">v3[<span class="number">26</span>] = <span class="number">0</span>;</span><br><span class="line">*(_WORD *)&amp;v3[<span class="number">27</span>] = <span class="number">0</span>;</span><br><span class="line">v4 = <span class="number">0</span>;</span><br><span class="line"><span class="built_in">strcpy</span>(v3, <span class="string">&quot;*11110100001010000101111#&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<p>程序随后读取我们输入的数字：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="built_in">scanf</span>(<span class="string">&quot;%d&quot;</span>, &amp;v5);</span><br></pre></td></tr></table></figure>
+
+<p>并按数字更新位置：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="keyword">if</span> (v5 == <span class="number">2</span>)</span><br><span class="line">  ++*(_DWORD *)&amp;v3[<span class="number">25</span>];</span><br><span class="line"><span class="keyword">else</span> <span class="keyword">if</span> (v5 == <span class="number">3</span>)</span><br><span class="line">  --v4;</span><br><span class="line"><span class="keyword">else</span> <span class="keyword">if</span> (v5 == <span class="number">4</span>)</span><br><span class="line">  ++v4;</span><br><span class="line"><span class="keyword">else</span> <span class="keyword">if</span> (v5 == <span class="number">1</span>)</span><br><span class="line">  --*(_DWORD *)&amp;v3[<span class="number">25</span>];</span><br><span class="line"><span class="keyword">else</span></span><br><span class="line">  <span class="built_in">exit</span>(<span class="number">1</span>);</span><br></pre></td></tr></table></figure>
+
+<p>题目还会检查当前位置的字符：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="keyword">if</span> (v7[<span class="number">5</span> * *(_DWORD *)&amp;v3[<span class="number">25</span>] - <span class="number">41</span> + v4] == <span class="number">49</span>)</span><br><span class="line">  <span class="built_in">exit</span>(<span class="number">1</span>);</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> (v7[<span class="number">5</span> * *(_DWORD *)&amp;v3[<span class="number">25</span>] - <span class="number">41</span> + v4] == <span class="number">35</span>)</span><br><span class="line">&#123;</span><br><span class="line">  <span class="built_in">puts</span>(<span class="string">&quot;ok, the order you enter is the flag!&quot;</span>);</span><br><span class="line">  <span class="built_in">exit</span>(<span class="number">0</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>乍看之下 <code>v3</code>、<code>v4</code>、<code>v7</code> 和 <code>-41</code> 很混乱。别急，先从最容易识别的内容开始。</p>
+<h2 id="第一步：找到迷宫地图"><a href="#第一步：找到迷宫地图" class="headerlink" title="第一步：找到迷宫地图"></a>第一步：找到迷宫地图</h2><p>这一行非常重要：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="built_in">strcpy</span>(v3, <span class="string">&quot;*11110100001010000101111#&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<p>字符串为：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">*11110100001010000101111#</span><br></pre></td></tr></table></figure>
+
+<p>它刚好有 25 个字符。题目每次访问地图时使用 <code>5 * 行 + 列</code> 的形式，因此可以判断：地图宽度是 5，总共有 <code>25 / 5 = 5</code> 行。</p>
+<p>每 5 个字符换一行：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">*1111</span><br><span class="line">01000</span><br><span class="line">01010</span><br><span class="line">00010</span><br><span class="line">1111#</span><br></pre></td></tr></table></figure>
+
+<p>加上空格后看得更直观：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">* 1 1 1 1</span><br><span class="line">0 1 0 0 0</span><br><span class="line">0 1 0 1 0</span><br><span class="line">0 0 0 1 0</span><br><span class="line">1 1 1 1 #</span><br></pre></td></tr></table></figure>
+
+<p>字符含义可以从判断逻辑得到：</p>
+<table>
+<thead>
+<tr>
+<th>字符</th>
+<th align="right">ASCII 十进制</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>1</code></td>
+<td align="right">49</td>
+<td>墙，踩到就 <code>exit(1)</code></td>
+</tr>
+<tr>
+<td><code>#</code></td>
+<td align="right">35</td>
+<td>终点，踩到即成功</td>
+</tr>
+<tr>
+<td><code>0</code></td>
+<td align="right">48</td>
+<td>可通行道路</td>
+</tr>
+<tr>
+<td><code>*</code></td>
+<td align="right">42</td>
+<td>起点</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>小技巧：反编译代码中的 <code>49</code>、<code>35</code> 经常只是字符的 ASCII 值。用 ASCII 表，或直接在 Python 中写 <code>chr(49)</code>，就能还原为字符。</p>
+</blockquote>
+<h2 id="第二步：还原方向和坐标"><a href="#第二步：还原方向和坐标" class="headerlink" title="第二步：还原方向和坐标"></a>第二步：还原方向和坐标</h2><p>程序界面已经打印出操作说明：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">1 up</span><br><span class="line">2 down</span><br><span class="line">3 left</span><br><span class="line">4 right</span><br></pre></td></tr></table></figure>
+
+<p>对应代码可理解为：</p>
+<table>
+<thead>
+<tr>
+<th align="right">输入</th>
+<th>方向</th>
+<th>坐标变化</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">1</td>
+<td>上</td>
+<td><code>row--</code></td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td>下</td>
+<td><code>row++</code></td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td>左</td>
+<td><code>col--</code></td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td>右</td>
+<td><code>col++</code></td>
+</tr>
+</tbody></table>
+<p>这里的两个坐标变量虽然名字奇怪，但可以重新命名：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="type">int</span> row = *(_DWORD *)&amp;v3[<span class="number">25</span>];</span><br><span class="line"><span class="type">int</span> col = v4;</span><br></pre></td></tr></table></figure>
+
+<p>初始化时它们都是 <code>0</code>，所以起点坐标是左上角的 <code>(0, 0)</code>，即 <code>*</code> 所在位置。</p>
+<h2 id="第三步：理解奇怪的-v7-41"><a href="#第三步：理解奇怪的-v7-41" class="headerlink" title="第三步：理解奇怪的 v7[-41]"></a>第三步：理解奇怪的 <code>v7[-41]</code></h2><p>这是本题稍微“逆向味”更浓的部分。</p>
+<p>反编译器会根据栈上的地址，把同一片连续内存猜成不同的局部变量。IDA 给出的注释是：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">v3 : [ebp-35h]</span><br><span class="line">v7 : [ebp-Ch]</span><br></pre></td></tr></table></figure>
+
+<p>二者的地址距离为：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">(ebp - 0x0c) - (ebp - 0x35) = 0x29 = 41</span><br></pre></td></tr></table></figure>
+
+<p>也就是说，<code>v3[0]</code> 位于 <code>v7[-41]</code>。因此：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line">v7[<span class="number">5</span> * row - <span class="number">41</span> + col]</span><br></pre></td></tr></table></figure>
+
+<p>实际上等价于：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line">v3[<span class="number">5</span> * row + col]</span><br></pre></td></tr></table></figure>
+
+<p>这就是 C 语言中用一维数组保存二维地图的经典下标公式：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="built_in">map</span>[row * width + col]</span><br></pre></td></tr></table></figure>
+
+<p>本题的 <code>width</code> 为 5，因此访问第 <code>row</code> 行、第 <code>col</code> 列时使用：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="built_in">map</span>[row * <span class="number">5</span> + col]</span><br></pre></td></tr></table></figure>
+
+<p>同理，<code>v3</code> 的前 25 字节存地图，紧跟的 4 字节被程序当作 <code>row</code>；而 <code>v4</code> 恰好是 <code>col</code>。这也是为什么反编译结果会出现 <code>*(_DWORD *)&amp;v3[25]</code> 这种看似不自然的写法。</p>
+<h2 id="第四步：还原成正常的伪代码"><a href="#第四步：还原成正常的伪代码" class="headerlink" title="第四步：还原成正常的伪代码"></a>第四步：还原成正常的伪代码</h2><p>把变量改名、地址计算化简后，核心逻辑就是：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="type">char</span> <span class="built_in">map</span>[] = <span class="string">&quot;*11110100001010000101111#&quot;</span>;</span><br><span class="line"><span class="type">int</span> row = <span class="number">0</span>;</span><br><span class="line"><span class="type">int</span> col = <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line"><span class="keyword">while</span> (<span class="number">1</span>) &#123;</span><br><span class="line">    <span class="type">int</span> op;</span><br><span class="line">    <span class="built_in">scanf</span>(<span class="string">&quot;%d&quot;</span>, &amp;op);</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (op == <span class="number">1</span>) row--;</span><br><span class="line">    <span class="keyword">else</span> <span class="keyword">if</span> (op == <span class="number">2</span>) row++;</span><br><span class="line">    <span class="keyword">else</span> <span class="keyword">if</span> (op == <span class="number">3</span>) col--;</span><br><span class="line">    <span class="keyword">else</span> <span class="keyword">if</span> (op == <span class="number">4</span>) col++;</span><br><span class="line">    <span class="keyword">else</span> <span class="built_in">exit</span>(<span class="number">1</span>);</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (row &lt; <span class="number">0</span> || row &gt;= <span class="number">5</span> || col &lt; <span class="number">0</span> || col &gt;= <span class="number">5</span>)</span><br><span class="line">        <span class="built_in">exit</span>(<span class="number">1</span>);</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (<span class="built_in">map</span>[row * <span class="number">5</span> + col] == <span class="string">&#x27;1&#x27;</span>)</span><br><span class="line">        <span class="built_in">exit</span>(<span class="number">1</span>);</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (<span class="built_in">map</span>[row * <span class="number">5</span> + col] == <span class="string">&#x27;#&#x27;</span>) &#123;</span><br><span class="line">        <span class="built_in">puts</span>(<span class="string">&quot;ok, the order you enter is the flag!&quot;</span>);</span><br><span class="line">        <span class="built_in">exit</span>(<span class="number">0</span>);</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>原程序的边界判断用了无符号比较：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="keyword">if</span> (*(_DWORD *)&amp;v3[<span class="number">4</span> * i + <span class="number">25</span>] &gt;= <span class="number">5u</span>)</span><br><span class="line">    <span class="built_in">exit</span>(<span class="number">1</span>);</span><br></pre></td></tr></table></figure>
+
+<p>因此不但 <code>5</code> 及以上会失败，负数也会失败：负数转换成无符号数后会变成很大的正数。例如 <code>-1</code> 会变成 <code>4294967295</code>，当然也大于等于 <code>5</code>。</p>
+<h2 id="第五步：在地图上找路"><a href="#第五步：在地图上找路" class="headerlink" title="第五步：在地图上找路"></a>第五步：在地图上找路</h2><p>从起点 <code>*</code> 出发，只能向下：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">*1111</span><br><span class="line">↓</span><br><span class="line">01000</span><br><span class="line">↓</span><br><span class="line">01010</span><br><span class="line">↓</span><br><span class="line">00010 → →</span><br><span class="line">      ↑</span><br><span class="line">01000 → →</span><br><span class="line">        ↓</span><br><span class="line">01010     ↓</span><br><span class="line">00010     ↓</span><br><span class="line">1111#</span><br></pre></td></tr></table></figure>
+
+<p>完整坐标路线如下：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">(0,0) → (1,0) → (2,0) → (3,0) → (3,1) → (3,2)</span><br><span class="line">      → (2,2) → (1,2) → (1,3) → (1,4) → (2,4)</span><br><span class="line">      → (3,4) → (4,4)</span><br></pre></td></tr></table></figure>
+
+<p>转换为输入数字：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">下 下 下 右 右 上 上 右 右 下 下 下</span><br><span class="line">2  2  2  4  4  1  1  4  4  2  2  2</span><br></pre></td></tr></table></figure>
+
+<p>最终答案为：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">222441144222</span><br></pre></td></tr></table></figure>
+
+<p>可以逐行输入：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">2</span><br><span class="line">2</span><br><span class="line">2</span><br><span class="line">4</span><br><span class="line">4</span><br><span class="line">1</span><br><span class="line">1</span><br><span class="line">4</span><br><span class="line">4</span><br><span class="line">2</span><br><span class="line">2</span><br><span class="line">2</span><br></pre></td></tr></table></figure>
+
+<p>走到 <code>#</code> 后，程序输出：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">ok, the order you enter is the flag!</span><br></pre></td></tr></table></figure>
+
+<h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>这题没有复杂加密，重点是读懂反编译结果。以后遇到类似迷宫或棋盘题，可以按下面流程处理：</p>
+<ol>
+<li>搜索字符串常量，优先寻找长串的 <code>0</code>、<code>1</code>、<code>#</code>、<code>.</code> 等可疑地图字符。</li>
+<li>根据访问公式（如 <code>row * 5 + col</code>）确定地图宽度，再分行还原。</li>
+<li>把移动时增减的变量命名为 <code>row</code>、<code>col</code>，建立输入和方向的对应关系。</li>
+<li>将十进制比较值还原为 ASCII 字符，例如 <code>49</code> 是 <code>&#39;1&#39;</code>。</li>
+<li>警惕反编译器的局部变量划分；结合栈偏移判断不同变量是否实际上指向同一块内存。</li>
+<li>最后手动走迷宫，或自行写 BFS&#x2F;DFS 脚本自动寻路。</li>
+</ol>
+<p>对于新手来说，最重要的是先把程序理解为“读取方向 → 修改坐标 → 检查地图格子”。理解这一主线后，反编译代码里的各种 <code>v1</code>、<code>v3</code>、强制类型转换和栈偏移，就只是还原过程中的细节了。</p>
+]]></content>
+      <categories>
+        <category>CTF Writeup</category>
+      </categories>
+      <tags>
+        <tag>CTF</tag>
+        <tag>Reverse</tag>
+        <tag>IDA</tag>
+        <tag>C语言</tag>
+      </tags>
+  </entry>
+</search>
