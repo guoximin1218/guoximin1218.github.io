@@ -226,6 +226,70 @@ body,
   background: #fff !important;
 }
 
+/* High-contrast GitHub-like syntax colors on the white code surface. */
+#article-container figure.highlight pre,
+#article-container figure.highlight .line {
+  color: #24292f !important;
+}
+
+#article-container figure.highlight .gutter .line {
+  color: #8c959f !important;
+}
+
+#article-container figure.highlight pre .comment,
+#article-container figure.highlight pre .quote {
+  color: #57606a !important;
+}
+
+#article-container figure.highlight pre .keyword,
+#article-container figure.highlight pre .selector-tag,
+#article-container figure.highlight pre .subst {
+  color: #cf222e !important;
+}
+
+#article-container figure.highlight pre .title,
+#article-container figure.highlight pre .function,
+#article-container figure.highlight pre .section,
+#article-container figure.highlight pre .selector-id {
+  color: #8250df !important;
+}
+
+#article-container figure.highlight pre .string,
+#article-container figure.highlight pre .doctag,
+#article-container figure.highlight pre .regexp,
+#article-container figure.highlight pre .attr,
+#article-container figure.highlight pre .attribute {
+  color: #0a3069 !important;
+}
+
+#article-container figure.highlight pre .number,
+#article-container figure.highlight pre .literal,
+#article-container figure.highlight pre .variable,
+#article-container figure.highlight pre .template-variable,
+#article-container figure.highlight pre .params {
+  color: #0550ae !important;
+}
+
+#article-container figure.highlight pre .built_in,
+#article-container figure.highlight pre .type,
+#article-container figure.highlight pre .class .title {
+  color: #953800 !important;
+}
+
+#article-container figure.highlight pre .meta,
+#article-container figure.highlight pre .symbol,
+#article-container figure.highlight pre .bullet {
+  color: #8250df !important;
+}
+
+#article-container figure.highlight pre .addition {
+  color: #116329 !important;
+}
+
+#article-container figure.highlight pre .deletion {
+  color: #82071e !important;
+}
+
 @media screen and (max-width: 768px) {
   #page-header.full_page #site-info #site-subtitle {
     max-width: calc(100% - 38px);
