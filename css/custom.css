@@ -7,9 +7,18 @@
 
 html {
   scroll-behavior: smooth;
+  background: transparent !important;
+}
+
+/* Butterfly's default --global-bg paints the page white.  Clear that layer
+   so #web_bg remains visible beneath every page, not only the hero. */
+body,
+#body-wrap {
+  background: transparent !important;
 }
 
 #web_bg {
+  z-index: -1;
   background-attachment: fixed;
   background-position: center;
   background-repeat: no-repeat;
