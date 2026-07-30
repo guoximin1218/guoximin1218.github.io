@@ -25,11 +25,13 @@ body,
   background-size: cover;
 }
 
-/* Let the full-site background show through the hero and footer. */
-#page-header:not(.not-top-img)::before,
-#page-header.full_page,
+/* Use one fixed background layer across the hero, inner pages and footer. */
+#page-header,
+#page-header::before,
 #page-header #site-banner,
 #footer {
+  background: transparent !important;
+  background-image: none !important;
   background-color: transparent !important;
 }
 
