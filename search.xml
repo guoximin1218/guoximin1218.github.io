@@ -162,12 +162,6 @@
       <categories>
         <category>CTF Writeup</category>
       </categories>
-      <tags>
-        <tag>CTF</tag>
-        <tag>Reverse</tag>
-        <tag>IDA</tag>
-        <tag>C语言</tag>
-      </tags>
   </entry>
   <entry>
     <title>Linux Reverse：fork 子进程修改 flag 分析</title>
@@ -260,12 +254,5 @@
       <categories>
         <category>CTF Writeup</category>
       </categories>
-      <tags>
-        <tag>CTF</tag>
-        <tag>Reverse</tag>
-        <tag>IDA</tag>
-        <tag>Linux</tag>
-        <tag>fork</tag>
-      </tags>
   </entry>
 </search>
