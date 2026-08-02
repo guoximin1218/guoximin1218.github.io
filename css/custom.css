@@ -133,7 +133,7 @@ body,
 
 /* Keep the character's face visible wherever Butterfly crops the portrait
    into a landscape card or a small recent-post thumbnail. */
-img[src*="/img/reverse-dialog/cover.png"] {
+img[src*="/img/post-covers/reverse-dialog-cover.png"] {
   object-position: center 18% !important;
 }
 

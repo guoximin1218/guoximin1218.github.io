@@ -1,6 +1,98 @@
 <?xml version="1.0" encoding="utf-8"?>
 <search>
   <entry>
+    <title>Linux Reverse：fork 子进程修改 flag 分析</title>
+    <url>/2026/07/30/fork/</url>
+    <content><![CDATA[<h1 id="题目简介"><a href="#题目简介" class="headerlink" title="题目简介"></a>题目简介</h1><p>这是一道 Linux Reverse 题。程序读取输入后用 <code>strcmp</code> 与内置 <code>flag</code> 比较；难点在于它调用了 <code>fork()</code>。子进程会改写 flag 的部分字符，所以 <code>.data</code> 中看到的字符串不是最终应提交的内容。</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="type">int</span> __fastcall <span class="title function_">main</span><span class="params">(<span class="type">int</span> argc, <span class="type">const</span> <span class="type">char</span> **argv, <span class="type">const</span> <span class="type">char</span> **envp)</span></span><br><span class="line">&#123;</span><br><span class="line">  <span class="type">int</span> stat_loc;</span><br><span class="line">  <span class="type">int</span> i;</span><br><span class="line">  <span class="type">__pid_t</span> pid;</span><br><span class="line">  <span class="type">char</span> s2[<span class="number">24</span>];</span><br><span class="line"></span><br><span class="line">  pid = fork();</span><br><span class="line">  <span class="keyword">if</span> ( pid )</span><br><span class="line">    waitpid(pid, &amp;stat_loc, <span class="number">0</span>);</span><br><span class="line">  <span class="keyword">else</span></span><br><span class="line">    <span class="keyword">for</span> ( i = <span class="number">0</span>; i &lt;= <span class="built_in">strlen</span>(&amp;flag); ++i )</span><br><span class="line">      <span class="keyword">if</span> ( *(&amp;flag + i) == <span class="number">105</span> || *(&amp;flag + i) == <span class="number">114</span> )</span><br><span class="line">        *(&amp;flag + i) = <span class="number">49</span>;</span><br><span class="line"></span><br><span class="line">  <span class="built_in">printf</span>(<span class="string">&quot;input the flag:&quot;</span>);</span><br><span class="line">  __isoc99_scanf(<span class="string">&quot;%20s&quot;</span>, s2);</span><br><span class="line">  <span class="keyword">if</span> ( !<span class="built_in">strcmp</span>(&amp;flag, s2) )</span><br><span class="line">    <span class="keyword">return</span> <span class="built_in">puts</span>(<span class="string">&quot;this is the right flag!&quot;</span>);</span><br><span class="line">  <span class="keyword">return</span> <span class="built_in">puts</span>(<span class="string">&quot;wrong flag!&quot;</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h1 id="静态分析"><a href="#静态分析" class="headerlink" title="静态分析"></a>静态分析</h1><p>先看末尾的校验部分：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line">__isoc99_scanf(<span class="string">&quot;%20s&quot;</span>, s2);</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> ( !<span class="built_in">strcmp</span>(&amp;flag, s2) )</span><br><span class="line">  <span class="built_in">puts</span>(<span class="string">&quot;this is the right flag!&quot;</span>);</span><br><span class="line"><span class="keyword">else</span></span><br><span class="line">  <span class="built_in">puts</span>(<span class="string">&quot;wrong flag!&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<p><code>s2</code> 是用户输入。<code>strcmp</code> 在两字符串相同时返回 <code>0</code>，因此 <code>!strcmp(&amp;flag, s2)</code> 成立时输出成功。分析重点自然落在：执行比较时，<code>flag</code> 的内容是什么？</p>
+<h1 id="寻找-flag"><a href="#寻找-flag" class="headerlink" title="寻找 flag"></a>寻找 flag</h1><p>IDA Strings 窗口中可以找到：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">hacking_for_fun&#125;</span><br></pre></td></tr></table></figure>
+
+<p>跟进到 <code>.data</code>：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">.data:0000000000601080 public flag</span><br><span class="line">.data:0000000000601080 flag db &#x27;&#123;&#x27;</span><br><span class="line">.data:0000000000601081 aHackingForFun db &#x27;hacking_for_fun&#125;&#x27;,0</span><br></pre></td></tr></table></figure>
+
+<p>拼接后得到原始 flag：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&#123;hacking_for_fun&#125;</span><br></pre></td></tr></table></figure>
+
+<p>不过这只是程序启动时的初始值。后面子进程还会改写它。</p>
+<h1 id="fork-机制分析"><a href="#fork-机制分析" class="headerlink" title="fork 机制分析"></a>fork 机制分析</h1><p>程序开头调用：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line">pid = fork();</span><br></pre></td></tr></table></figure>
+
+<p><code>fork()</code> 会创建子进程。调用成功后，父进程和子进程都会从 <code>fork()</code> 的下一条语句继续执行，只是返回值不同：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">pid &gt; 0：父进程，pid 是子进程 PID</span><br><span class="line">pid = 0：子进程</span><br><span class="line">pid &lt; 0：创建失败，本题未处理</span><br></pre></td></tr></table></figure>
+
+<p>所以原代码可以理解为：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="keyword">if</span> (pid &gt; <span class="number">0</span>) &#123;</span><br><span class="line">    <span class="comment">// 父进程</span></span><br><span class="line">    waitpid(pid, &amp;stat_loc, <span class="number">0</span>);</span><br><span class="line">&#125; <span class="keyword">else</span> &#123;</span><br><span class="line">    <span class="comment">// 子进程</span></span><br><span class="line">    <span class="comment">// 修改 flag</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>父进程调用 <code>waitpid</code> 等待子进程结束。一个需要特别注意的点是：父子进程在创建时内容相同，但它们拥有独立的用户态内存。子进程修改自己的变量，不会同步修改父进程中的变量。</p>
+<p>因此刚完成 <code>fork()</code> 时，两边的值都为：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&#123;hacking_for_fun&#125;</span><br></pre></td></tr></table></figure>
+
+<p>子进程改写后，父进程仍保留原始字符串。</p>
+<h1 id="子进程修改逻辑"><a href="#子进程修改逻辑" class="headerlink" title="子进程修改逻辑"></a>子进程修改逻辑</h1><p>子进程执行的循环：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="keyword">for</span> ( i = <span class="number">0</span>; i &lt;= <span class="built_in">strlen</span>(&amp;flag); ++i )</span><br><span class="line">&#123;</span><br><span class="line">  <span class="keyword">if</span> ( *(&amp;flag + i) == <span class="number">105</span> || *(&amp;flag + i) == <span class="number">114</span> )</span><br><span class="line">    *(&amp;flag + i) = <span class="number">49</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>将反编译器的地址写法和 ASCII 值还原后，逻辑就是：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="keyword">for</span> (i = <span class="number">0</span>; i &lt;= <span class="built_in">strlen</span>(flag); i++)</span><br><span class="line">&#123;</span><br><span class="line">    <span class="keyword">if</span> (flag[i] == <span class="string">&#x27;i&#x27;</span> || flag[i] == <span class="string">&#x27;r&#x27;</span>)</span><br><span class="line">        flag[i] = <span class="string">&#x27;1&#x27;</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>ASCII 对照如下：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">i -&gt; 105</span><br><span class="line">r -&gt; 114</span><br><span class="line">1 -&gt; 49</span><br></pre></td></tr></table></figure>
+
+<p>因此字符串的变化为：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&#123;hacking_for_fun&#125;</span><br><span class="line">     i        r</span><br><span class="line">     ↓        ↓</span><br><span class="line">&#123;hack1ng_fo1_fun&#125;</span><br></pre></td></tr></table></figure>
+
+<p>此时父子进程中的 flag 分别为：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">父进程：&#123;hacking_for_fun&#125;</span><br><span class="line">子进程：&#123;hack1ng_fo1_fun&#125;</span><br></pre></td></tr></table></figure>
+
+<h1 id="校验流程分析"><a href="#校验流程分析" class="headerlink" title="校验流程分析"></a>校验流程分析</h1><p><code>fork()</code> 之后，父子进程都会继续执行下面的输入与比较：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="built_in">printf</span>(<span class="string">&quot;input the flag:&quot;</span>);</span><br><span class="line">__isoc99_scanf(<span class="string">&quot;%20s&quot;</span>, s2);</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> ( !<span class="built_in">strcmp</span>(&amp;flag, s2) )</span><br><span class="line">  <span class="built_in">puts</span>(<span class="string">&quot;this is the right flag!&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<p>但父进程先进入：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line">waitpid(pid, &amp;stat_loc, <span class="number">0</span>);</span><br></pre></td></tr></table></figure>
+
+<p>它会等待子进程结束，所以通常首先出现的输入提示来自子进程。子进程用于校验的 flag 已被改成：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&#123;hack1ng_fo1_fun&#125;</span><br></pre></td></tr></table></figure>
+
+<p>如果输入静态分析得到的原始字符串：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&#123;hacking_for_fun&#125;</span><br></pre></td></tr></table></figure>
+
+<p>子进程实际比较的是：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="built_in">strcmp</span>(<span class="string">&quot;&#123;hack1ng_fo1_fun&#125;&quot;</span>, <span class="string">&quot;&#123;hacking_for_fun&#125;&quot;</span>)</span><br></pre></td></tr></table></figure>
+
+<p>结果不为零，因此失败。</p>
+<p>输入修改后的内容时：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="built_in">strcmp</span>(<span class="string">&quot;&#123;hack1ng_fo1_fun&#125;&quot;</span>, <span class="string">&quot;&#123;hack1ng_fo1_fun&#125;&quot;</span>)</span><br></pre></td></tr></table></figure>
+
+<p>比较结果为零，程序输出：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">this is the right flag!</span><br></pre></td></tr></table></figure>
+
+<h1 id="获取-flag"><a href="#获取-flag" class="headerlink" title="获取 flag"></a>获取 flag</h1><p>原始字符串为：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&#123;hacking_for_fun&#125;</span><br></pre></td></tr></table></figure>
+
+<p>子进程将全部 <code>i</code>、<code>r</code> 替换为 <code>1</code>，最终输入：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&#123;hack1ng_fo1_fun&#125;</span><br></pre></td></tr></table></figure>
+
+<h1 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h1><p>本题考查的是 <code>fork()</code> 后的执行流程与内存隔离：</p>
+<ol>
+<li><code>fork()</code> 创建父进程和子进程。</li>
+<li><code>pid &gt; 0</code> 是父进程，<code>pid = 0</code> 是子进程。</li>
+<li>父子进程拥有独立内存，子进程的修改不会影响父进程。</li>
+<li>子进程将 <code>i</code>、<code>r</code> 替换为 <code>1</code>。</li>
+<li>子进程校验使用的字符串为 <code>{hack1ng_fo1_fun}</code>。</li>
+</ol>
+<p>最终 flag：</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&#123;hack1ng_fo1_fun&#125;</span><br></pre></td></tr></table></figure>
+]]></content>
+      <categories>
+        <category>CTF Writeup</category>
+      </categories>
+  </entry>
+  <entry>
     <title>一道 Windows 窗口逆向题：排序和 Base64 联手藏 flag</title>
     <url>/2026/08/02/reverse-dialog-base64-sort/</url>
     <content><![CDATA[<h2 id="前言"><a href="#前言" class="headerlink" title="前言"></a>前言</h2><p>这是一道 Windows GUI Reverse 题。程序运行后只有一个静态的“刮开有奖”界面，没有可以操作的按钮或输入区域，因此动态运行得不到更多信息。这里直接把程序载入 IDA，从 <code>DialogFunc</code> 中寻找校验逻辑，再分析排序和 Base64 两个关键函数。</p>
@@ -240,98 +332,6 @@
 <li>最后手动走迷宫，或自行写 BFS&#x2F;DFS 脚本自动寻路。</li>
 </ol>
 <p>对于新手来说，最重要的是先把程序理解为“读取方向 → 修改坐标 → 检查地图格子”。理解这一主线后，反编译代码里的各种 <code>v1</code>、<code>v3</code>、强制类型转换和栈偏移，就只是还原过程中的细节了。</p>
-]]></content>
-      <categories>
-        <category>CTF Writeup</category>
-      </categories>
-  </entry>
-  <entry>
-    <title>Linux Reverse：fork 子进程修改 flag 分析</title>
-    <url>/2026/07/30/fork/</url>
-    <content><![CDATA[<h1 id="题目简介"><a href="#题目简介" class="headerlink" title="题目简介"></a>题目简介</h1><p>这是一道 Linux Reverse 题。程序读取输入后用 <code>strcmp</code> 与内置 <code>flag</code> 比较；难点在于它调用了 <code>fork()</code>。子进程会改写 flag 的部分字符，所以 <code>.data</code> 中看到的字符串不是最终应提交的内容。</p>
-<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="type">int</span> __fastcall <span class="title function_">main</span><span class="params">(<span class="type">int</span> argc, <span class="type">const</span> <span class="type">char</span> **argv, <span class="type">const</span> <span class="type">char</span> **envp)</span></span><br><span class="line">&#123;</span><br><span class="line">  <span class="type">int</span> stat_loc;</span><br><span class="line">  <span class="type">int</span> i;</span><br><span class="line">  <span class="type">__pid_t</span> pid;</span><br><span class="line">  <span class="type">char</span> s2[<span class="number">24</span>];</span><br><span class="line"></span><br><span class="line">  pid = fork();</span><br><span class="line">  <span class="keyword">if</span> ( pid )</span><br><span class="line">    waitpid(pid, &amp;stat_loc, <span class="number">0</span>);</span><br><span class="line">  <span class="keyword">else</span></span><br><span class="line">    <span class="keyword">for</span> ( i = <span class="number">0</span>; i &lt;= <span class="built_in">strlen</span>(&amp;flag); ++i )</span><br><span class="line">      <span class="keyword">if</span> ( *(&amp;flag + i) == <span class="number">105</span> || *(&amp;flag + i) == <span class="number">114</span> )</span><br><span class="line">        *(&amp;flag + i) = <span class="number">49</span>;</span><br><span class="line"></span><br><span class="line">  <span class="built_in">printf</span>(<span class="string">&quot;input the flag:&quot;</span>);</span><br><span class="line">  __isoc99_scanf(<span class="string">&quot;%20s&quot;</span>, s2);</span><br><span class="line">  <span class="keyword">if</span> ( !<span class="built_in">strcmp</span>(&amp;flag, s2) )</span><br><span class="line">    <span class="keyword">return</span> <span class="built_in">puts</span>(<span class="string">&quot;this is the right flag!&quot;</span>);</span><br><span class="line">  <span class="keyword">return</span> <span class="built_in">puts</span>(<span class="string">&quot;wrong flag!&quot;</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<h1 id="静态分析"><a href="#静态分析" class="headerlink" title="静态分析"></a>静态分析</h1><p>先看末尾的校验部分：</p>
-<figure class="highlight c"><table><tr><td class="code"><pre><span class="line">__isoc99_scanf(<span class="string">&quot;%20s&quot;</span>, s2);</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> ( !<span class="built_in">strcmp</span>(&amp;flag, s2) )</span><br><span class="line">  <span class="built_in">puts</span>(<span class="string">&quot;this is the right flag!&quot;</span>);</span><br><span class="line"><span class="keyword">else</span></span><br><span class="line">  <span class="built_in">puts</span>(<span class="string">&quot;wrong flag!&quot;</span>);</span><br></pre></td></tr></table></figure>
-
-<p><code>s2</code> 是用户输入。<code>strcmp</code> 在两字符串相同时返回 <code>0</code>，因此 <code>!strcmp(&amp;flag, s2)</code> 成立时输出成功。分析重点自然落在：执行比较时，<code>flag</code> 的内容是什么？</p>
-<h1 id="寻找-flag"><a href="#寻找-flag" class="headerlink" title="寻找 flag"></a>寻找 flag</h1><p>IDA Strings 窗口中可以找到：</p>
-<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">hacking_for_fun&#125;</span><br></pre></td></tr></table></figure>
-
-<p>跟进到 <code>.data</code>：</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">.data:0000000000601080 public flag</span><br><span class="line">.data:0000000000601080 flag db &#x27;&#123;&#x27;</span><br><span class="line">.data:0000000000601081 aHackingForFun db &#x27;hacking_for_fun&#125;&#x27;,0</span><br></pre></td></tr></table></figure>
-
-<p>拼接后得到原始 flag：</p>
-<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&#123;hacking_for_fun&#125;</span><br></pre></td></tr></table></figure>
-
-<p>不过这只是程序启动时的初始值。后面子进程还会改写它。</p>
-<h1 id="fork-机制分析"><a href="#fork-机制分析" class="headerlink" title="fork 机制分析"></a>fork 机制分析</h1><p>程序开头调用：</p>
-<figure class="highlight c"><table><tr><td class="code"><pre><span class="line">pid = fork();</span><br></pre></td></tr></table></figure>
-
-<p><code>fork()</code> 会创建子进程。调用成功后，父进程和子进程都会从 <code>fork()</code> 的下一条语句继续执行，只是返回值不同：</p>
-<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">pid &gt; 0：父进程，pid 是子进程 PID</span><br><span class="line">pid = 0：子进程</span><br><span class="line">pid &lt; 0：创建失败，本题未处理</span><br></pre></td></tr></table></figure>
-
-<p>所以原代码可以理解为：</p>
-<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="keyword">if</span> (pid &gt; <span class="number">0</span>) &#123;</span><br><span class="line">    <span class="comment">// 父进程</span></span><br><span class="line">    waitpid(pid, &amp;stat_loc, <span class="number">0</span>);</span><br><span class="line">&#125; <span class="keyword">else</span> &#123;</span><br><span class="line">    <span class="comment">// 子进程</span></span><br><span class="line">    <span class="comment">// 修改 flag</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>父进程调用 <code>waitpid</code> 等待子进程结束。一个需要特别注意的点是：父子进程在创建时内容相同，但它们拥有独立的用户态内存。子进程修改自己的变量，不会同步修改父进程中的变量。</p>
-<p>因此刚完成 <code>fork()</code> 时，两边的值都为：</p>
-<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&#123;hacking_for_fun&#125;</span><br></pre></td></tr></table></figure>
-
-<p>子进程改写后，父进程仍保留原始字符串。</p>
-<h1 id="子进程修改逻辑"><a href="#子进程修改逻辑" class="headerlink" title="子进程修改逻辑"></a>子进程修改逻辑</h1><p>子进程执行的循环：</p>
-<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="keyword">for</span> ( i = <span class="number">0</span>; i &lt;= <span class="built_in">strlen</span>(&amp;flag); ++i )</span><br><span class="line">&#123;</span><br><span class="line">  <span class="keyword">if</span> ( *(&amp;flag + i) == <span class="number">105</span> || *(&amp;flag + i) == <span class="number">114</span> )</span><br><span class="line">    *(&amp;flag + i) = <span class="number">49</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>将反编译器的地址写法和 ASCII 值还原后，逻辑就是：</p>
-<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="keyword">for</span> (i = <span class="number">0</span>; i &lt;= <span class="built_in">strlen</span>(flag); i++)</span><br><span class="line">&#123;</span><br><span class="line">    <span class="keyword">if</span> (flag[i] == <span class="string">&#x27;i&#x27;</span> || flag[i] == <span class="string">&#x27;r&#x27;</span>)</span><br><span class="line">        flag[i] = <span class="string">&#x27;1&#x27;</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>ASCII 对照如下：</p>
-<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">i -&gt; 105</span><br><span class="line">r -&gt; 114</span><br><span class="line">1 -&gt; 49</span><br></pre></td></tr></table></figure>
-
-<p>因此字符串的变化为：</p>
-<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&#123;hacking_for_fun&#125;</span><br><span class="line">     i        r</span><br><span class="line">     ↓        ↓</span><br><span class="line">&#123;hack1ng_fo1_fun&#125;</span><br></pre></td></tr></table></figure>
-
-<p>此时父子进程中的 flag 分别为：</p>
-<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">父进程：&#123;hacking_for_fun&#125;</span><br><span class="line">子进程：&#123;hack1ng_fo1_fun&#125;</span><br></pre></td></tr></table></figure>
-
-<h1 id="校验流程分析"><a href="#校验流程分析" class="headerlink" title="校验流程分析"></a>校验流程分析</h1><p><code>fork()</code> 之后，父子进程都会继续执行下面的输入与比较：</p>
-<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="built_in">printf</span>(<span class="string">&quot;input the flag:&quot;</span>);</span><br><span class="line">__isoc99_scanf(<span class="string">&quot;%20s&quot;</span>, s2);</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> ( !<span class="built_in">strcmp</span>(&amp;flag, s2) )</span><br><span class="line">  <span class="built_in">puts</span>(<span class="string">&quot;this is the right flag!&quot;</span>);</span><br></pre></td></tr></table></figure>
-
-<p>但父进程先进入：</p>
-<figure class="highlight c"><table><tr><td class="code"><pre><span class="line">waitpid(pid, &amp;stat_loc, <span class="number">0</span>);</span><br></pre></td></tr></table></figure>
-
-<p>它会等待子进程结束，所以通常首先出现的输入提示来自子进程。子进程用于校验的 flag 已被改成：</p>
-<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&#123;hack1ng_fo1_fun&#125;</span><br></pre></td></tr></table></figure>
-
-<p>如果输入静态分析得到的原始字符串：</p>
-<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&#123;hacking_for_fun&#125;</span><br></pre></td></tr></table></figure>
-
-<p>子进程实际比较的是：</p>
-<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="built_in">strcmp</span>(<span class="string">&quot;&#123;hack1ng_fo1_fun&#125;&quot;</span>, <span class="string">&quot;&#123;hacking_for_fun&#125;&quot;</span>)</span><br></pre></td></tr></table></figure>
-
-<p>结果不为零，因此失败。</p>
-<p>输入修改后的内容时：</p>
-<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="built_in">strcmp</span>(<span class="string">&quot;&#123;hack1ng_fo1_fun&#125;&quot;</span>, <span class="string">&quot;&#123;hack1ng_fo1_fun&#125;&quot;</span>)</span><br></pre></td></tr></table></figure>
-
-<p>比较结果为零，程序输出：</p>
-<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">this is the right flag!</span><br></pre></td></tr></table></figure>
-
-<h1 id="获取-flag"><a href="#获取-flag" class="headerlink" title="获取 flag"></a>获取 flag</h1><p>原始字符串为：</p>
-<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&#123;hacking_for_fun&#125;</span><br></pre></td></tr></table></figure>
-
-<p>子进程将全部 <code>i</code>、<code>r</code> 替换为 <code>1</code>，最终输入：</p>
-<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&#123;hack1ng_fo1_fun&#125;</span><br></pre></td></tr></table></figure>
-
-<h1 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h1><p>本题考查的是 <code>fork()</code> 后的执行流程与内存隔离：</p>
-<ol>
-<li><code>fork()</code> 创建父进程和子进程。</li>
-<li><code>pid &gt; 0</code> 是父进程，<code>pid = 0</code> 是子进程。</li>
-<li>父子进程拥有独立内存，子进程的修改不会影响父进程。</li>
-<li>子进程将 <code>i</code>、<code>r</code> 替换为 <code>1</code>。</li>
-<li>子进程校验使用的字符串为 <code>{hack1ng_fo1_fun}</code>。</li>
-</ol>
-<p>最终 flag：</p>
-<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&#123;hack1ng_fo1_fun&#125;</span><br></pre></td></tr></table></figure>
 ]]></content>
       <categories>
         <category>CTF Writeup</category>
