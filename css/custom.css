@@ -131,6 +131,12 @@ body,
   transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
 
+/* Keep the character's face visible wherever Butterfly crops the portrait
+   into a landscape card or a small recent-post thumbnail. */
+img[src*="/img/reverse-dialog/cover.png"] {
+  object-position: center 18% !important;
+}
+
 #recent-posts > .recent-post-item:hover {
   transform: translateY(-5px);
   background: rgba(255, 255, 255, 0.82) !important;
